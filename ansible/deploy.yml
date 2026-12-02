@@ -1,0 +1,32 @@
+---
+- name: Deploy Django notes app
+  hosts: workers
+  become: yes
+  vars:
+    app_dir: /opt/django-notes-app
+    repo_url: https://github.com/YOURUSER/django-notes-app.git
+    db_password: root
+  tasks:
+    - name: Install git
+      apt:
+        name: git
+        state: present
+
+    - name: Pull latest code
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: main
+        force: yes
+
+    - name: Create .env file
+      template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+
+    - name: Build and start containers
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: always
+        state: present
